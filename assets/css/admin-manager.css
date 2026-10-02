@@ -1,0 +1,85 @@
+	#mulino-manager { display: flex; gap: 2em; margin-top: 1.5em; align-items: flex-start; }
+	.mulino-tree-pane { width: 240px; flex-shrink: 0; background: #fff; border: 1px solid #e5e5e5; border-radius: 8px; padding: 1em; }
+	.mulino-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+		gap: 1.25em;
+		margin: 0 0 1.5em;
+	}
+	.mulino-card {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		text-align: center;
+		padding: 1em 0.5em;
+		border-radius: 10px;
+		border: 1px solid #e5e5e5;
+		background: #fff;
+		text-decoration: none;
+		color: #333;
+		transition: box-shadow .15s ease, transform .15s ease, border-color .15s ease;
+	}
+	.mulino-card:hover {
+		box-shadow: 0 6px 16px rgba(0,0,0,.08);
+		transform: translateY(-2px);
+		border-color: #ccc;
+	}
+	.mulino-icon {
+		width: 56px;
+		height: 56px;
+		margin-bottom: 0.6em;
+	}
+	.mulino-name {
+		font-size: 0.85em;
+		line-height: 1.3;
+		word-break: break-word;
+	}
+	.mulino-tree, .mulino-subtree { list-style: none; margin: 0.5em 0 0; padding-left: 1em; }
+	.mulino-tree { padding-left: 0; }
+	.mulino-tree-row { display: flex; align-items: center; justify-content: space-between; border-radius: 5px; cursor: grab; }
+	.mulino-tree-row.is-dragging { opacity: 0.4; }
+	.mulino-tree-item > .mulino-tree-row > .mulino-tree-link { flex-grow: 1; display: block; padding: 0.35em 0.5em; text-decoration: none; color: #333; border-radius: 5px; }
+	.mulino-tree-item.is-selected > .mulino-tree-row > .mulino-tree-link { background: #2271b1; color: #fff; }
+	.mulino-tree-item.is-dragover > .mulino-tree-row > .mulino-tree-link { background: #d7e9c9; outline: 2px dashed #46b450; }
+	.mulino-tree-delete {
+		flex-shrink: 0; width: 20px; height: 20px; line-height: 18px; margin-right: 0.25em;
+		border: none; border-radius: 50%; background: transparent; color: #999;
+		cursor: pointer; font-size: 14px; padding: 0; opacity: 0; transition: opacity .1s;
+	}
+	.mulino-tree-rename {
+		flex-shrink: 0; width: 20px; height: 20px; line-height: 18px; margin-right: 0.15em;
+		border: none; border-radius: 50%; background: transparent; color: #999;
+		cursor: pointer; font-size: 12px; padding: 0; opacity: 0; transition: opacity .1s;
+	}
+	.mulino-tree-row:hover .mulino-tree-delete,
+	.mulino-tree-row:hover .mulino-tree-rename { opacity: 1; }
+	.mulino-tree-delete:hover { background: #d63638; color: #fff; }
+	.mulino-tree-rename:hover { background: #2271b1; color: #fff; }
+	.mulino-files-pane { flex-grow: 1; }
+	#mulino-dropzone {
+		border: 2px dashed #b5b5b5;
+		border-radius: 8px;
+		padding: 2em;
+		text-align: center;
+		color: #666;
+		margin-bottom: 1.5em;
+		background: #fafafa;
+	}
+	#mulino-dropzone.is-dragover { border-color: #2271b1; background: #eef6fc; color: #2271b1; }
+	.mulino-manager-card { position: relative; cursor: grab; }
+	.mulino-manager-card.is-dragging { opacity: 0.4; }
+	.mulino-rename {
+		position: absolute; top: 4px; right: 26px;
+		width: 20px; height: 20px; line-height: 18px;
+		border: none; border-radius: 50%; background: #e5e5e5; color: #555;
+		cursor: pointer; font-size: 12px; padding: 0;
+	}
+	.mulino-rename:hover { background: #2271b1; color: #fff; }
+	.mulino-delete {
+		position: absolute; top: 4px; right: 4px;
+		width: 20px; height: 20px; line-height: 18px;
+		border: none; border-radius: 50%; background: #e5e5e5; color: #555;
+		cursor: pointer; font-size: 14px; padding: 0;
+	}
+	.mulino-delete:hover { background: #d63638; color: #fff; }
+	.mulino-empty { font-style: italic; color: #777; }
