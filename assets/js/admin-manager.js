@@ -56,6 +56,24 @@
 		} );
 	} );
 
+	// --- Upload via the "Choose files" button, for phones and tablets
+	// (which can't drag and drop) and for keyboard users ---
+	var fileInput = document.getElementById( 'mulino-file-input' );
+	document.getElementById( 'mulino-choose-files' ).addEventListener( 'click', function () {
+		fileInput.click();
+	} );
+	fileInput.addEventListener( 'change', function () {
+		var currentFolder = dropzone.getAttribute( 'data-folder-id' ) || '0';
+		var items = Array.prototype.map.call( fileInput.files, function ( file ) {
+			return { file: file, folderId: currentFolder, dir: '' };
+		} );
+		fileInput.value = ''; // so choosing the same file again still fires "change"
+		if ( items.length ) {
+			document.querySelector( '#mulino-upload-status .mulino-upload-errors' ).innerHTML = '';
+			uploadFiles( items, currentFolder, false );
+		}
+	} );
+
 	// Files the operating system leaves in folders that nobody means to upload.
 	function isJunkFile( name ) {
 		return '.' === name.charAt( 0 ) || /^(thumbs\.db|desktop\.ini)$/i.test( name );
@@ -279,7 +297,9 @@
 				} else if ( json && json.data && json.data.message ) {
 					addError( label + ': ' + json.data.message );
 				} else if ( xhr.status >= 400 ) {
-					addError( label + ': ' + format( i18n.serverRejected, xhr.status ) );
+					// 413 is "too large"; 5xx means the server gave up while
+					// working on the file, typically making image sizes.
+					addError( label + ': ' + format( xhr.status >= 500 ? i18n.serverError : i18n.serverRejected, xhr.status ) );
 				} else {
 					addError( label + ': ' + i18n.uploadFailed );
 				}

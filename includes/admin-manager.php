@@ -75,6 +75,8 @@ function mulino_enqueue_manager_assets( $hook ) {
 				'uploadSummary'        => __( 'Uploaded: %1$d of %2$d.', 'mulino-file-show' ),
 				/* translators: %d: HTTP status code, e.g. 413. */
 				'serverRejected'       => __( 'The server rejected the upload (HTTP %d). The file may be larger than your web host allows.', 'mulino-file-show' ),
+				/* translators: %d: HTTP status code, e.g. 503. */
+				'serverError'          => __( 'The server stopped while handling the upload (HTTP %d). Large photos can take longer than the web host allows. Check the Media Library: the file may have been saved even so.', 'mulino-file-show' ),
 				'renameDocPrompt'      => __( 'Rename document to:', 'mulino-file-show' ),
 				'couldNotRename'       => __( 'Could not rename.', 'mulino-file-show' ),
 				'deleteDocConfirm'     => __( 'Move this document to the trash?', 'mulino-file-show' ),
@@ -311,7 +313,11 @@ function mulino_render_manager_page() {
 
 			<div class="mulino-files-pane">
 				<div id="mulino-dropzone" data-folder-id="<?php echo esc_attr( $selected_id ); ?>">
-					<p><?php esc_html_e( 'Drag files or folders here to upload', 'mulino-file-show' ); ?></p>
+					<p><?php esc_html_e( 'Drag files or folders here to upload, or', 'mulino-file-show' ); ?></p>
+					<p>
+						<button type="button" id="mulino-choose-files" class="button"><?php esc_html_e( 'Choose files', 'mulino-file-show' ); ?></button>
+						<input type="file" id="mulino-file-input" multiple hidden />
+					</p>
 					<p class="mulino-dropzone-limit">
 						<?php
 						echo esc_html(
@@ -365,6 +371,7 @@ function mulino_ajax_upload() {
 	require_once ABSPATH . 'wp-admin/includes/media.php';
 	require_once ABSPATH . 'wp-admin/includes/image.php';
 
+	mulino_skip_image_sizes();
 	$attachment_id = media_handle_upload( 'file', 0 );
 	if ( is_wp_error( $attachment_id ) ) {
 		wp_send_json_error( array( 'message' => $attachment_id->get_error_message() ) );
