@@ -45,7 +45,7 @@ function mulino_enqueue_manager_assets( $hook ) {
 	wp_enqueue_style(
 		'mulino-manager-assets',
 		MULINO_URL . 'assets/css/admin-manager.css',
-		array(),
+		array( 'dashicons' ),
 		MULINO_VERSION
 	);
 
@@ -80,6 +80,7 @@ function mulino_enqueue_manager_assets( $hook ) {
 				'deleteDocConfirm'     => __( 'Move this document to the trash?', 'mulino-file-show' ),
 				'couldNotDelete'       => __( 'Could not delete.', 'mulino-file-show' ),
 				'noDocuments'          => __( 'No documents here yet. Drag files onto the drop zone above.', 'mulino-file-show' ),
+				'noTopLevelDocuments'  => __( 'No documents at the top level. Open a folder on the left to see its documents, or drag files onto the drop zone above.', 'mulino-file-show' ),
 				'couldNotMoveDoc'      => __( 'Could not move document.', 'mulino-file-show' ),
 				'couldNotMoveFolder'   => __( 'Could not move folder.', 'mulino-file-show' ),
 				'newFolderPrompt'      => __( 'New folder name:', 'mulino-file-show' ),
@@ -88,6 +89,14 @@ function mulino_enqueue_manager_assets( $hook ) {
 				'couldNotRenameFolder' => __( 'Could not rename folder.', 'mulino-file-show' ),
 				'deleteFolderConfirm'  => __( 'Delete this folder? It must be empty (no subfolders or documents).', 'mulino-file-show' ),
 				'couldNotDeleteFolder' => __( 'Could not delete folder.', 'mulino-file-show' ),
+				'creatingFolders'      => __( 'Creating folders...', 'mulino-file-show' ),
+				/* translators: %s: folder path, e.g. "Minutes/2024". */
+				'couldNotCreatePath'   => __( 'Could not create the folder %s.', 'mulino-file-show' ),
+				/* translators: %d: number of selected documents. */
+				'selectedCount'        => __( '%d selected', 'mulino-file-show' ),
+				'bulkDeleteConfirmOne' => __( 'Move the selected document to the trash?', 'mulino-file-show' ),
+				/* translators: %d: number of selected documents (always more than one). */
+				'bulkDeleteConfirm'    => __( 'Move %d documents to the trash?', 'mulino-file-show' ),
 			),
 		)
 	);
@@ -122,7 +131,7 @@ function mulino_render_folder_tree( $parent_id, $selected_id ) {
 		$out   .= '<li class="mulino-tree-item' . esc_attr( $is_sel ) . '" data-term-id="' . esc_attr( $term->term_id ) . '">';
 		$out   .= '<span class="mulino-tree-row" draggable="true">';
 		$out   .= '<a href="' . esc_url( $url ) . '" class="mulino-tree-link" draggable="false" data-term-name="' . esc_attr( $term->name ) . '">' . esc_html( $term->name ) . '</a>';
-		$out   .= '<button type="button" class="mulino-tree-rename" data-term-id="' . esc_attr( $term->term_id ) . '" title="' . esc_attr__( 'Rename folder', 'mulino-file-show' ) . '">&#9998;</button>';
+		$out   .= '<button type="button" class="mulino-tree-rename dashicons dashicons-edit" data-term-id="' . esc_attr( $term->term_id ) . '" title="' . esc_attr__( 'Rename folder', 'mulino-file-show' ) . '" aria-label="' . esc_attr__( 'Rename folder', 'mulino-file-show' ) . '"></button>';
 		$out   .= '<button type="button" class="mulino-tree-delete" data-term-id="' . esc_attr( $term->term_id ) . '" title="' . esc_attr__( 'Delete folder', 'mulino-file-show' ) . '">&times;</button>';
 		$out   .= '</span>';
 		$out   .= mulino_render_folder_tree( $term->term_id, $selected_id );
@@ -173,7 +182,10 @@ function mulino_render_manager_cards( $term ) {
 	);
 
 	if ( empty( $docs ) ) {
-		return '<p class="mulino-empty">' . esc_html__( 'No documents here yet. Drag files onto the drop zone above.', 'mulino-file-show' ) . '</p>';
+		$message = $term
+			? __( 'No documents here yet. Drag files onto the drop zone above.', 'mulino-file-show' )
+			: __( 'No documents at the top level. Open a folder on the left to see its documents, or drag files onto the drop zone above.', 'mulino-file-show' );
+		return '<p class="mulino-empty">' . esc_html( $message ) . '</p>';
 	}
 
 	$out = '';
@@ -202,13 +214,52 @@ function mulino_render_one_manager_card( $doc ) {
 	 */
 	$extra_actions = apply_filters( 'mulino_manager_card_actions', '', $doc );
 
+	/* translators: %s: document title. */
+	$select_label = sprintf( __( 'Select %s', 'mulino-file-show' ), get_the_title( $doc ) );
+
 	return '<div class="mulino-card mulino-manager-card" draggable="true" data-doc-id="' . esc_attr( $doc->ID ) . '" data-doc-name="' . esc_attr( get_the_title( $doc ) ) . '">'
+		. '<input type="checkbox" class="mulino-select" value="' . esc_attr( $doc->ID ) . '" aria-label="' . esc_attr( $select_label ) . '" />'
 		. mulino_file_icon_svg( $icon['label'], $icon['color'] )
 		. '<span class="mulino-name">' . esc_html( get_the_title( $doc ) ) . '</span>'
-		. '<button type="button" class="mulino-rename" data-doc-id="' . esc_attr( $doc->ID ) . '" title="' . esc_attr__( 'Rename', 'mulino-file-show' ) . '">&#9998;</button>'
+		. '<button type="button" class="mulino-rename dashicons dashicons-edit" data-doc-id="' . esc_attr( $doc->ID ) . '" title="' . esc_attr__( 'Rename', 'mulino-file-show' ) . '" aria-label="' . esc_attr__( 'Rename', 'mulino-file-show' ) . '"></button>'
 		. '<button type="button" class="mulino-delete" data-doc-id="' . esc_attr( $doc->ID ) . '" title="' . esc_attr__( 'Delete', 'mulino-file-show' ) . '">&times;</button>'
 		. wp_kses_post( $extra_actions )
 		. '</div>';
+}
+
+/**
+ * A <select> of every folder, indented by depth, with "Top level" first.
+ * Used by the bulk "Move to" control.
+ */
+function mulino_folder_dropdown( $id ) {
+	return wp_dropdown_categories(
+		array(
+			'taxonomy'          => 'mulino_folder',
+			'hide_empty'        => false,
+			'hierarchical'      => true,
+			'orderby'           => 'name',
+			'name'              => $id,
+			'id'                => $id,
+			'show_option_none'  => __( 'Top level (no folder)', 'mulino-file-show' ),
+			'option_none_value' => '0',
+			'echo'              => false,
+		)
+	);
+}
+
+function mulino_folder_dropdown_allowed_html() {
+	return array(
+		'select' => array(
+			'name'  => true,
+			'id'    => true,
+			'class' => true,
+		),
+		'option' => array(
+			'value'    => true,
+			'selected' => true,
+			'class'    => true,
+		),
+	);
 }
 
 function mulino_render_manager_page() {
@@ -226,7 +277,7 @@ function mulino_render_manager_page() {
 	?>
 	<div class="wrap">
 		<h1><?php esc_html_e( 'Mulino file show', 'mulino-file-show' ); ?></h1>
-		<p><?php esc_html_e( 'Drag files onto the drop zone to upload them into the open folder. Drag a file card onto a folder on the left to move it.', 'mulino-file-show' ); ?></p>
+		<p><?php esc_html_e( 'Drag files or whole folders onto the drop zone to upload them into the open folder. Drag a file card onto a folder on the left to move it, or tick several cards to move or delete them together.', 'mulino-file-show' ); ?></p>
 
 		<?php
 		/**
@@ -239,12 +290,17 @@ function mulino_render_manager_page() {
 		echo wp_kses_post( apply_filters( 'mulino_manager_toolbar', '' ) );
 		?>
 
+		<?php mulino_sfl_import_notice(); ?>
+
 		<div id="mulino-manager">
 			<div class="mulino-tree-pane">
-				<button type="button" id="mulino-new-folder" class="button"><?php esc_html_e( '+ New folder', 'mulino-file-show' ); ?></button>
+				<div class="mulino-tree-actions">
+					<button type="button" id="mulino-new-folder" class="button"><?php esc_html_e( '+ New folder', 'mulino-file-show' ); ?></button>
+					<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=mulino_export_zip' ), 'mulino_export_zip' ) ); ?>" id="mulino-export" class="button"><?php esc_html_e( 'Export as ZIP', 'mulino-file-show' ); ?></a>
+				</div>
 				<ul class="mulino-tree" id="mulino-tree">
 					<li class="mulino-tree-item<?php echo ( 0 === $selected_id ) ? ' is-selected' : ''; ?>" data-term-id="0">
-						<a href="<?php echo esc_url( $root_url ); ?>" class="mulino-tree-link"><?php esc_html_e( 'All', 'mulino-file-show' ); ?></a>
+						<a href="<?php echo esc_url( $root_url ); ?>" class="mulino-tree-link"><?php esc_html_e( 'Top level', 'mulino-file-show' ); ?></a>
 						<?php
 						// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- each value is escaped individually inside this function before being concatenated into the returned HTML string.
 						echo mulino_render_folder_tree( 0, $selected_id );
@@ -255,7 +311,7 @@ function mulino_render_manager_page() {
 
 			<div class="mulino-files-pane">
 				<div id="mulino-dropzone" data-folder-id="<?php echo esc_attr( $selected_id ); ?>">
-					<p><?php esc_html_e( 'Drag files here to upload', 'mulino-file-show' ); ?></p>
+					<p><?php esc_html_e( 'Drag files or folders here to upload', 'mulino-file-show' ); ?></p>
 					<p class="mulino-dropzone-limit">
 						<?php
 						echo esc_html(
@@ -272,6 +328,16 @@ function mulino_render_manager_page() {
 					<p class="mulino-upload-text"></p>
 					<progress class="mulino-upload-progress" max="1" value="0"></progress>
 					<ul class="mulino-upload-errors"></ul>
+				</div>
+				<div id="mulino-bulk-bar" class="mulino-bulk-bar">
+					<label class="mulino-select-all-label"><input type="checkbox" id="mulino-select-all" /> <?php esc_html_e( 'Select all', 'mulino-file-show' ); ?></label>
+					<span id="mulino-selected-count" class="mulino-selected-count" aria-live="polite"></span>
+					<span class="mulino-bulk-actions">
+						<label for="mulino-bulk-folder"><?php esc_html_e( 'Move to:', 'mulino-file-show' ); ?></label>
+						<?php echo wp_kses( mulino_folder_dropdown( 'mulino-bulk-folder' ), mulino_folder_dropdown_allowed_html() ); ?>
+						<button type="button" id="mulino-bulk-move" class="button"><?php esc_html_e( 'Move', 'mulino-file-show' ); ?></button>
+						<button type="button" id="mulino-bulk-delete" class="button"><?php esc_html_e( 'Move to trash', 'mulino-file-show' ); ?></button>
+					</span>
 				</div>
 				<div class="mulino-grid" id="mulino-file-grid">
 					<?php
@@ -449,6 +515,10 @@ function mulino_ajax_move_folder() {
 		}
 	}
 
+	if ( mulino_folder_name_exists( $term->name, $new_parent_id, $term_id ) ) {
+		wp_send_json_error( array( 'message' => __( 'The target folder already contains a folder with this name.', 'mulino-file-show' ) ) );
+	}
+
 	$result = wp_update_term( $term_id, 'mulino_folder', array( 'parent' => $new_parent_id ) );
 	if ( is_wp_error( $result ) ) {
 		wp_send_json_error( array( 'message' => $result->get_error_message() ) );
@@ -513,6 +583,10 @@ function mulino_ajax_rename_folder() {
 	$name = isset( $_POST['name'] ) ? sanitize_text_field( wp_unslash( $_POST['name'] ) ) : '';
 	if ( ! $name ) {
 		wp_send_json_error( array( 'message' => __( 'Folder name cannot be empty.', 'mulino-file-show' ) ) );
+	}
+
+	if ( mulino_folder_name_exists( $name, $term->parent, $term_id ) ) {
+		wp_send_json_error( array( 'message' => __( 'A folder with this name already exists here.', 'mulino-file-show' ) ) );
 	}
 
 	$result = wp_update_term( $term_id, 'mulino_folder', array( 'name' => $name ) );
@@ -617,3 +691,108 @@ function mulino_ajax_delete_folder() {
 	wp_send_json_success();
 }
 add_action( 'wp_ajax_mulino_delete_folder', 'mulino_ajax_delete_folder' );
+
+/**
+ * Turn the doc_ids[] of a bulk request into the documents the current
+ * user may actually $capability ('edit_post' or 'delete_post').
+ * The calling AJAX handler has already checked the nonce.
+ */
+function mulino_bulk_doc_ids( $capability ) {
+	// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nonce checked by the caller; every value is cast with absint() below.
+	$raw = isset( $_POST['doc_ids'] ) ? (array) wp_unslash( $_POST['doc_ids'] ) : array();
+	$ids = array();
+	foreach ( array_unique( array_map( 'absint', $raw ) ) as $doc_id ) {
+		if ( $doc_id && 'mulino_document' === get_post_type( $doc_id ) && current_user_can( $capability, $doc_id ) ) {
+			$ids[] = $doc_id;
+		}
+	}
+	return $ids;
+}
+
+function mulino_ajax_bulk_move() {
+	check_ajax_referer( 'mulino_manager_nonce', 'nonce' );
+
+	if ( ! current_user_can( 'edit_posts' ) ) {
+		wp_send_json_error( array( 'message' => __( 'Not allowed.', 'mulino-file-show' ) ), 403 );
+	}
+
+	$folder_id = isset( $_POST['folder_id'] ) ? absint( $_POST['folder_id'] ) : 0;
+	if ( $folder_id ) {
+		$term = get_term( $folder_id, 'mulino_folder' );
+		if ( ! $term || is_wp_error( $term ) ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid folder.', 'mulino-file-show' ) ) );
+		}
+	}
+
+	$moved = array();
+	foreach ( mulino_bulk_doc_ids( 'edit_post' ) as $doc_id ) {
+		wp_set_object_terms( $doc_id, $folder_id ? array( $folder_id ) : array(), 'mulino_folder' );
+
+		/** This action is documented in includes/admin-manager.php */
+		do_action( 'mulino_after_move', $doc_id, $folder_id );
+
+		$moved[] = $doc_id;
+	}
+
+	wp_send_json_success( array( 'doc_ids' => $moved ) );
+}
+add_action( 'wp_ajax_mulino_bulk_move', 'mulino_ajax_bulk_move' );
+
+function mulino_ajax_bulk_delete() {
+	check_ajax_referer( 'mulino_manager_nonce', 'nonce' );
+
+	if ( ! current_user_can( 'edit_posts' ) ) {
+		wp_send_json_error( array( 'message' => __( 'Not allowed.', 'mulino-file-show' ) ), 403 );
+	}
+
+	$deleted = array();
+	foreach ( mulino_bulk_doc_ids( 'delete_post' ) as $doc_id ) {
+		if ( wp_trash_post( $doc_id ) ) {
+			/** This action is documented in includes/admin-manager.php */
+			do_action( 'mulino_after_delete_doc', $doc_id );
+
+			$deleted[] = $doc_id;
+		}
+	}
+
+	wp_send_json_success( array( 'doc_ids' => $deleted ) );
+}
+add_action( 'wp_ajax_mulino_bulk_delete', 'mulino_ajax_bulk_delete' );
+
+/**
+ * Create (or reuse) a path of folders such as "Minutes/2024" below
+ * parent_id, for a whole folder dragged in from the computer. Returns
+ * the term ID of the innermost folder, so the files from that folder
+ * can be uploaded straight into it.
+ */
+function mulino_ajax_ensure_folder_path() {
+	check_ajax_referer( 'mulino_manager_nonce', 'nonce' );
+
+	if ( ! current_user_can( 'edit_posts' ) ) {
+		wp_send_json_error( array( 'message' => __( 'Not allowed.', 'mulino-file-show' ) ), 403 );
+	}
+
+	$parent_id = isset( $_POST['parent_id'] ) ? absint( $_POST['parent_id'] ) : 0;
+	if ( $parent_id ) {
+		$parent = get_term( $parent_id, 'mulino_folder' );
+		if ( ! $parent || is_wp_error( $parent ) ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid folder.', 'mulino-file-show' ) ) );
+		}
+	}
+
+	// Each part is run through sanitize_text_field() below.
+	// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+	$path  = isset( $_POST['path'] ) ? (string) wp_unslash( $_POST['path'] ) : '';
+	$names = array_values( array_filter( array_map( 'sanitize_text_field', explode( '/', $path ) ), 'strlen' ) );
+	if ( empty( $names ) ) {
+		wp_send_json_error( array( 'message' => __( 'Folder name is required.', 'mulino-file-show' ) ) );
+	}
+
+	$term_id = mulino_ensure_folder_path( $names, $parent_id );
+	if ( is_wp_error( $term_id ) ) {
+		wp_send_json_error( array( 'message' => $term_id->get_error_message() ) );
+	}
+
+	wp_send_json_success( array( 'term_id' => $term_id ) );
+}
+add_action( 'wp_ajax_mulino_ensure_folder_path', 'mulino_ajax_ensure_folder_path' );
